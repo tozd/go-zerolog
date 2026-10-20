@@ -573,6 +573,7 @@ func TestZerolog(t *testing.T) {
 						ConditionalLevel: zerolog.TraceLevel,
 						TriggerLevel:     zerolog.TraceLevel,
 					},
+					Writers: nil,
 				},
 			}
 			ff, errE := z.New(&config)
@@ -593,6 +594,73 @@ func TestZerolog(t *testing.T) {
 			tt.FileExpected(t, string(file))
 		})
 	}
+}
+
+// messages returns messages of log entries written as JSON lines.
+func messages(t *testing.T, data []byte) []string {
+	t.Helper()
+
+	result := []string{}
+	for line := range bytes.Lines(data) {
+		var entry struct {
+			Message string `json:"message"`
+		}
+		require.NoError(t, json.Unmarshal(line, &entry))
+		result = append(result, entry.Message)
+	}
+	return result
+}
+
+func TestWriters(t *testing.T) {
+	r, w, err := os.Pipe()
+	t.Cleanup(func() {
+		// We might double close but we do not care.
+		_ = r.Close()
+		_ = w.Close()
+	})
+	require.NoError(t, err)
+	additional := new(bytes.Buffer)
+	config := z.LoggingConfig{
+		Logger:      zerolog.Nop(),
+		WithContext: nil,
+		Logging: z.Logging{
+			Console: z.Console{
+				Type:   "json",
+				Level:  zerolog.ErrorLevel,
+				Output: w,
+			},
+			File: z.File{
+				Path:  "",
+				Level: zerolog.TraceLevel,
+			},
+			Main: z.Main{
+				Level: zerolog.InfoLevel,
+			},
+			Context: z.Context{
+				Level:            zerolog.TraceLevel,
+				ConditionalLevel: zerolog.TraceLevel,
+				TriggerLevel:     zerolog.TraceLevel,
+			},
+			Writers: []io.Writer{additional},
+		},
+	}
+	ff, errE := z.New(&config)
+	require.NoError(t, errE, "% -+#.1v", errE)
+	assert.Nil(t, ff)
+
+	// Additional writers get log entries at or above the main level, also those below the console level.
+	config.Logger.Debug().Msg("debug")
+	config.Logger.Info().Msg("info")
+	config.Logger.Error().Msg("error")
+	// And what is logged through Go's global log, which is redirected to the main logger. Such entries
+	// have no level, so every level filter passes them, also the console's.
+	stdlog.Print("global")
+
+	_ = w.Close()
+	console, err := io.ReadAll(r)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"error", "global"}, messages(t, console))
+	assert.Equal(t, []string{"info", "error", "global"}, messages(t, additional.Bytes()))
 }
 
 func TestPrettyLog(t *testing.T) {
@@ -726,6 +794,7 @@ func TestWithContext(t *testing.T) {
 						ConditionalLevel: tt.ConditionalLevel,
 						TriggerLevel:     tt.TriggerLevel,
 					},
+					Writers: nil,
 				},
 			}
 			_, errE := z.New(&config)
@@ -798,6 +867,7 @@ func TestNewHandler(t *testing.T) {
 						ConditionalLevel: zerolog.DebugLevel,
 						TriggerLevel:     zerolog.ErrorLevel,
 					},
+					Writers: nil,
 				},
 			}
 			_, errE := z.New(&config)

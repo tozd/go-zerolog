@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Expose `WithContextFunc`.
+- `Logging.Writers` with additional writers to which log entries at or above the main
+  logging level are written as well.
 
 ### Changed
 

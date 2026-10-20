@@ -334,12 +334,16 @@ func (c *Context) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Logging is configuration for console and file logging.
+// Logging is configuration for console and file logging, and for any additional writers.
 type Logging struct {
 	Console Console `embed:"" json:"console" prefix:"console." yaml:"console"`
 	File    File    `embed:"" json:"file"    prefix:"file."    yaml:"file"`
 	Main    Main    `embed:"" json:"main"    prefix:"main."    yaml:"main"`
 	Context Context `embed:"" json:"context" prefix:"context." yaml:"context"`
+
+	// Additional writers to which all log entries at or above the main logging level are written
+	// as well, besides the console and the file. Set by the program and not configurable.
+	Writers []io.Writer `json:"-" kong:"-" yaml:"-"`
 }
 
 // WithContextFunc adds a logger to a context. It returns the new context, a function to close the
@@ -593,6 +597,11 @@ func New[LoggingConfigT hasLoggingConfig](config LoggingConfigT) (*os.File, erro
 		if loggingConfig.Logging.File.Level < minOutputLevel {
 			minOutputLevel = loggingConfig.Logging.File.Level
 		}
+	}
+	for _, w := range loggingConfig.Logging.Writers {
+		writers = append(writers, w)
+		// Additional writers have no level of their own, so the main logging level alone filters what they get.
+		minOutputLevel = zerolog.TraceLevel
 	}
 
 	zerolog.SetGlobalLevel(zerolog.TraceLevel)

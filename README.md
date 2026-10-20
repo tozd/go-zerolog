@@ -107,6 +107,11 @@ struct if you need additional CLI arguments.
 The main logger is available as `config.Logger`. You have to close returned
 `logFile` once you stop using the logger (e.g., at the end of the program).
 
+If your program needs log entries somewhere else as well (e.g., kept in memory),
+set `config.Logging.Writers` before calling `zerolog.New`. All log entries at or
+above the main logging level are written to those writers, too, besides the console
+and the file.
+
 There is also `config.WithContext` which allows you to add a logger
 to the [context](https://pkg.go.dev/context). Added logger buffers log
 entries (usually debug entries) until a log entry with a triggering level
