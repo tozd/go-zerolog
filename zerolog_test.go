@@ -821,7 +821,7 @@ func TestWithContext(t *testing.T) {
 						panic(err)
 					}
 				}()
-				h.ServeHTTP(nil, httptest.NewRequest(http.MethodGet, "/", nil))
+				h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 			}()
 			tt.AfterTrigger(t, buffer)
 		})
@@ -887,7 +887,7 @@ func TestNewHandler(t *testing.T) {
 			}))
 
 			recorder := httptest.NewRecorder()
-			h.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+			h.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 
 			// The wrapped response writer passes the status code through to the underlying writer.
 			assert.Equal(t, tt.Code, recorder.Code)

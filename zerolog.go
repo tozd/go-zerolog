@@ -735,9 +735,9 @@ func readLine(reader *bufio.Reader, maxLength int) ([]byte, bool, errors.E) {
 func PrettyLog(noColor bool, input io.Reader, output io.Writer) errors.E {
 	// First we initialize global zerolog configuration by calling zerolog.New
 	// with configuration with all logging disabled.
-	config := LoggingConfig{ //nolint:exhaustruct
-		Logging: Logging{ //nolint:exhaustruct
-			Console: Console{ //nolint:exhaustruct
+	config := LoggingConfig{ //nolint:exhaustruct_v5
+		Logging: Logging{ //nolint:exhaustruct_v5
+			Console: Console{ //nolint:exhaustruct_v5
 				Type: "disable",
 			},
 		},
@@ -810,13 +810,25 @@ func NewHandler(withContext func(context.Context) (context.Context, func(), func
 				// We capture the response status code so that we can flush buffered log entries on a server
 				// error even when the request returns normally. If WriteHeader is never called, the response
 				// status code is 200, which is the default we initialize code with.
-				w = httpsnoop.Wrap(w, httpsnoop.Hooks{ //nolint:exhaustruct
+				w = httpsnoop.Wrap(w, httpsnoop.Hooks{
+					Header: nil,
 					WriteHeader: func(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
 						return func(c int) {
 							code = c
 							next(c)
 						}
 					},
+					Write:            nil,
+					Flush:            nil,
+					FlushError:       nil,
+					CloseNotify:      nil,
+					Hijack:           nil,
+					ReadFrom:         nil,
+					SetReadDeadline:  nil,
+					SetWriteDeadline: nil,
+					EnableFullDuplex: nil,
+					Push:             nil,
+					WriteString:      nil,
 				})
 			}
 			req = req.WithContext(ctx)
